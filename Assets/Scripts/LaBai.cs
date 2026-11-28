@@ -22,4 +22,9 @@ public class LaBai
         if (Loai == LoaiBai.So && laTrenCung.Loai == LoaiBai.So && GiaTri == laTrenCung.GiaTri) return true;
         return false;
     }
+    public override string ToString()
+    {
+        if (Loai == LoaiBai.So) return Mau + " " + GiaTri;
+        return Mau + " " + Loai;
+    }
 }
