@@ -5,15 +5,23 @@ public class QuanLyTroChoi
 {
     public List<NguoiChoi> DanhSachNguoiChoi { get; } = new List<NguoiChoi>();
     public NguoiChoi NguoiThang { get; private set; }
+    public LaBai LaTrenCung { get; private set; }
+    public MauBai MauHienTai { get; private set; }
+    public int ChiSoHienTai { get; private set; }
+    public bool DaRutTrongLuot { get; private set; }
 
-    // Nơi in log, để class này không phụ thuộc Unity
-    public Action<string> GhiLog;
+    public NguoiChoi NguoiHienTai => DanhSachNguoiChoi[ChiSoHienTai];
+    public int SoLaConLai => bo.SoLa;
+
+    // Người chơi thật luôn là người số 0
+    public bool LaLuotNguoiThat => ChiSoHienTai == 0 && NguoiThang == null;
+
+    public Action<string> GhiLog;   // in log (Console hoặc UI)
+    public Action ThayDoi;          // báo cho UI vẽ lại
 
     private BoBai bo;
-    private int chiSoHienTai;
     private int huong = 1;          // 1 = xuôi, -1 = ngược
-    private LaBai laTrenCung;
-    private MauBai mauHienTai;
+    private LaBai laVuaRut;
 
     public QuanLyTroChoi(List<string> tenNguoiChoi)
     {
@@ -24,23 +32,85 @@ public class QuanLyTroChoi
     public void BatDau()
     {
         bo = new BoBai();
+        huong = 1;
+        ChiSoHienTai = 0;
+        NguoiThang = null;
+        DaRutTrongLuot = false;
+        laVuaRut = null;
 
-        // Chia 7 lá cho mỗi người
         foreach (var nguoi in DanhSachNguoiChoi)
             for (int i = 0; i < 7; i++)
                 nguoi.NhanBai(bo.Rut());
 
-        // Lá đầu tiên phải là lá số, lá khác thì bỏ sang chồng bỏ
+        // Lá đầu tiên phải là lá số
         LaBai la = bo.Rut();
         while (la.Loai != LoaiBai.So)
         {
             bo.Bo(la);
             la = bo.Rut();
         }
-        laTrenCung = la;
+        LaTrenCung = la;
         bo.Bo(la);
-        mauHienTai = la.Mau;
+        MauHienTai = la.Mau;
+
         Log("La dau tien: " + la);
+        ThayDoi?.Invoke();
+    }
+
+    // ===== Dành cho người chơi thật =====
+
+    public bool CoTheDanh(LaBai la)
+    {
+        if (!LaLuotNguoiThat) return false;
+        if (DaRutTrongLuot && la != laVuaRut) return false;   // sau khi rút chỉ được đánh lá vừa rút
+        return la.CoTheDanhLenTren(LaTrenCung, MauHienTai);
+    }
+
+    // mauChon chỉ dùng cho lá Wild
+    public bool NguoiDanh(LaBai la, MauBai? mauChon)
+    {
+        if (!CoTheDanh(la)) return false;
+        DanhLa(NguoiHienTai, la, mauChon);
+        return true;
+    }
+
+    // Bấm lần 1: rút 1 lá. Nếu lá đó đánh được thì được chọn đánh hoặc bấm lần 2 để bỏ lượt.
+    public void NguoiRut()
+    {
+        if (!LaLuotNguoiThat) return;
+
+        if (DaRutTrongLuot)
+        {
+            Log(NguoiHienTai.Ten + " bo luot");
+            KetThucLuot(1);
+            return;
+        }
+
+        LaBai la = bo.Rut();
+        if (la == null)
+        {
+            Log("Het bai de rut");
+            KetThucLuot(1);
+            return;
+        }
+
+        NguoiHienTai.NhanBai(la);
+        DaRutTrongLuot = true;
+        laVuaRut = la;
+        Log(NguoiHienTai.Ten + " rut 1 la: " + la);
+
+        if (!la.CoTheDanhLenTren(LaTrenCung, MauHienTai))
+            KetThucLuot(1);          // lá rút không đánh được, tự hết lượt
+        else
+            ThayDoi?.Invoke();
+    }
+
+    // ===== Dành cho bot =====
+
+    public void LuotBot()
+    {
+        if (NguoiThang != null || LaLuotNguoiThat) return;
+        XuLyLuotBot();
     }
 
     public void ChayTuDong(int toiDaLuot = 500)
@@ -48,7 +118,7 @@ public class QuanLyTroChoi
         int luot = 0;
         while (NguoiThang == null && luot < toiDaLuot)
         {
-            XuLyLuot();
+            XuLyLuotBot();
             luot++;
         }
 
@@ -58,10 +128,10 @@ public class QuanLyTroChoi
             Log("Dung vi qua " + toiDaLuot + " luot");
     }
 
-    private void XuLyLuot()
+    private void XuLyLuotBot()
     {
-        NguoiChoi nguoi = DanhSachNguoiChoi[chiSoHienTai];
-        List<LaBai> danhDuoc = nguoi.LayBaiCoTheDanh(laTrenCung, mauHienTai);
+        NguoiChoi nguoi = NguoiHienTai;
+        List<LaBai> danhDuoc = nguoi.LayBaiCoTheDanh(LaTrenCung, MauHienTai);
         LaBai laChon = null;
 
         if (danhDuoc.Count > 0)
@@ -70,13 +140,12 @@ public class QuanLyTroChoi
         }
         else
         {
-            // Không có lá hợp lệ: rút 1 lá, nếu đánh được thì đánh luôn
             LaBai laRut = bo.Rut();
             if (laRut != null)
             {
                 nguoi.NhanBai(laRut);
                 Log(nguoi.Ten + " rut 1 la");
-                if (laRut.CoTheDanhLenTren(laTrenCung, mauHienTai))
+                if (laRut.CoTheDanhLenTren(LaTrenCung, MauHienTai))
                     laChon = laRut;
             }
         }
@@ -84,66 +153,79 @@ public class QuanLyTroChoi
         if (laChon == null)
         {
             Log(nguoi.Ten + " bo luot");
-            chiSoHienTai = TinhChiSo(chiSoHienTai, 1);
+            KetThucLuot(1);
             return;
         }
 
-        DanhLa(nguoi, laChon);
+        DanhLa(nguoi, laChon, null);
     }
 
-    private void DanhLa(NguoiChoi nguoi, LaBai la)
+    // ===== Xử lý chung =====
+
+    private void DanhLa(NguoiChoi nguoi, LaBai la, MauBai? mauChon)
     {
         nguoi.DanhBai(la);
         bo.Bo(la);
-        laTrenCung = la;
+        LaTrenCung = la;
         Log(nguoi.Ten + " danh " + la + " (con " + nguoi.BaiTrenTay.Count + " la)");
 
         if (nguoi.DaHetBai)
         {
             NguoiThang = nguoi;
+            DaRutTrongLuot = false;
+            laVuaRut = null;
+            ThayDoi?.Invoke();
             return;
         }
 
-        int soBuoc = 1;   // bước nhảy sang người tiếp theo
+        int soBuoc = 1;
         int n = DanhSachNguoiChoi.Count;
 
         switch (la.Loai)
         {
             case LoaiBai.So:
-                mauHienTai = la.Mau;
+                MauHienTai = la.Mau;
                 break;
 
             case LoaiBai.MatLuot:
-                mauHienTai = la.Mau;
+                MauHienTai = la.Mau;
                 soBuoc = 2;
                 break;
 
             case LoaiBai.DaoChieu:
-                mauHienTai = la.Mau;
+                MauHienTai = la.Mau;
                 huong = -huong;
                 if (n == 2) soBuoc = 2;   // 2 người: Reverse như Skip
                 break;
 
             case LoaiBai.Rut2:
-                mauHienTai = la.Mau;
-                RutBai(DanhSachNguoiChoi[TinhChiSo(chiSoHienTai, 1)], 2);
+                MauHienTai = la.Mau;
+                RutBai(DanhSachNguoiChoi[TinhChiSo(ChiSoHienTai, 1)], 2);
                 soBuoc = 2;
                 break;
 
             case LoaiBai.DoiMau:
-                mauHienTai = ChonMau(nguoi);
-                Log("  doi sang mau " + mauHienTai);
+                MauHienTai = mauChon ?? ChonMau(nguoi);
+                Log("  doi sang mau " + MauHienTai);
                 break;
 
             case LoaiBai.DoiMauRut4:
-                mauHienTai = ChonMau(nguoi);
-                Log("  doi sang mau " + mauHienTai);
-                RutBai(DanhSachNguoiChoi[TinhChiSo(chiSoHienTai, 1)], 4);
+                MauHienTai = mauChon ?? ChonMau(nguoi);
+                Log("  doi sang mau " + MauHienTai);
+                RutBai(DanhSachNguoiChoi[TinhChiSo(ChiSoHienTai, 1)], 4);
                 soBuoc = 2;
                 break;
         }
 
-        chiSoHienTai = TinhChiSo(chiSoHienTai, soBuoc);
+        KetThucLuot(soBuoc);
+    }
+
+    private void KetThucLuot(int soBuoc)
+    {
+        DaRutTrongLuot = false;
+        laVuaRut = null;
+        ChiSoHienTai = TinhChiSo(ChiSoHienTai, soBuoc);
+        ThayDoi?.Invoke();
     }
 
     private void RutBai(NguoiChoi nguoi, int soLa)
@@ -152,7 +234,6 @@ public class QuanLyTroChoi
         Log("  " + nguoi.Ten + " bi rut " + soLa + " la");
     }
 
-    // Bot basic: ưu tiên lá thường, để dành lá Wild
     private LaBai ChonLa(List<LaBai> danhDuoc)
     {
         foreach (var la in danhDuoc)
@@ -160,7 +241,6 @@ public class QuanLyTroChoi
         return danhDuoc[0];
     }
 
-    // Chọn màu mà người chơi còn nhiều lá nhất
     private MauBai ChonMau(NguoiChoi nguoi)
     {
         int[] dem = new int[5];
@@ -170,13 +250,10 @@ public class QuanLyTroChoi
         MauBai tot = MauBai.Do;
         int max = -1;
         for (int i = 0; i < 4; i++)
-        {
             if (dem[i] > max) { max = dem[i]; tot = (MauBai)i; }
-        }
         return tot;
     }
 
-    // Chỉ số vòng tròn: nhảy 'soBuoc' người theo chiều hiện tại
     private int TinhChiSo(int tuChiSo, int soBuoc)
     {
         int n = DanhSachNguoiChoi.Count;
