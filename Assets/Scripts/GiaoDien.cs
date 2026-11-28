@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Tự dựng toàn bộ giao diện bằng code, chỉ cần gắn script này vào 1 GameObject rỗng.
 public class GiaoDien : MonoBehaviour
 {
     [SerializeField] private int soBot = 3;
@@ -24,9 +23,15 @@ public class GiaoDien : MonoBehaviour
     private Coroutine chayBot;
     private readonly Queue<string> logGanDay = new Queue<string>();
 
+    // Hình lá bài
+    private readonly Dictionary<string, Sprite> boNhoHinh = new Dictionary<string, Sprite>();
+    private Sprite hinhLung;
+    private Outline vienLaTrenCung;
+
     void Start()
     {
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        hinhLung = TaiHinh("Lung");
 
         if (Camera.main != null)
         {
@@ -39,7 +44,7 @@ public class GiaoDien : MonoBehaviour
         BatDauVan();
     }
 
-    // ================= VÁN CHƠI =================
+    //VÁN CHƠI
 
     void BatDauVan()
     {
@@ -65,7 +70,7 @@ public class GiaoDien : MonoBehaviour
     {
         CapNhat();
 
-        // Đến lượt bot thì chờ một chút rồi cho bot đi
+        // Đến lượt bot thì chờ cho bot đi
         if (game.NguoiThang == null && !game.LaLuotNguoiThat && chayBot == null)
             chayBot = StartCoroutine(ChayLuotBot());
     }
@@ -85,7 +90,7 @@ public class GiaoDien : MonoBehaviour
         chuLog.text = string.Join("\n", logGanDay);
     }
 
-    // ================= XỬ LÝ BẤM =================
+    //XỬ LÝ BẤM 
 
     void KhiClickLa(LaBai la)
     {
@@ -109,8 +114,7 @@ public class GiaoDien : MonoBehaviour
         if (la != null) game.NguoiDanh(la, mau);
     }
 
-    // ================= VẼ LẠI GIAO DIỆN =================
-
+    //VẼ LẠI GIAO DIỆN
     void CapNhat()
     {
         if (game == null) return;
@@ -130,9 +134,22 @@ public class GiaoDien : MonoBehaviour
         chuBot.text = bot;
 
         // Lá trên cùng và màu hiện tại
-        anhLaTrenCung.color = MauRGB(game.MauHienTai);
-        chuLaTrenCung.text = NhanLa(game.LaTrenCung);
-        chuLaTrenCung.color = game.MauHienTai == MauBai.Vang ? Color.black : Color.white;
+        Sprite hinhTren = LayHinh(game.LaTrenCung);
+        if (hinhTren != null)
+        {
+            anhLaTrenCung.sprite = hinhTren;
+            anhLaTrenCung.preserveAspect = true;
+            anhLaTrenCung.color = Color.white;
+            chuLaTrenCung.text = "";
+        }
+        else
+        {
+            anhLaTrenCung.sprite = null;
+            anhLaTrenCung.color = MauRGB(game.MauHienTai);
+            chuLaTrenCung.text = NhanLa(game.LaTrenCung);
+            chuLaTrenCung.color = game.MauHienTai == MauBai.Vang ? Color.black : Color.white;
+        }
+        vienLaTrenCung.effectColor = MauRGB(game.MauHienTai);   // viền = màu đang được chơi
         chuMau.text = "Mau hien tai: " + TenMau(game.MauHienTai);
 
         // Lượt của ai
@@ -143,10 +160,20 @@ public class GiaoDien : MonoBehaviour
 
         // Nút rút bài
         nutRut.interactable = luotBan;
-        nutRut.GetComponent<Image>().color = luotBan ? new Color(0.30f, 0.30f, 0.42f) : new Color(0.15f, 0.15f, 0.2f);
+        Image anhNutRut = nutRut.GetComponent<Image>();
+        if (hinhLung != null)
+        {
+            anhNutRut.sprite = hinhLung;
+            anhNutRut.preserveAspect = true;
+            anhNutRut.color = luotBan ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f);
+        }
+        else
+        {
+            anhNutRut.color = luotBan ? new Color(0.30f, 0.30f, 0.42f) : new Color(0.15f, 0.15f, 0.2f);
+        }
         chuNutRut.text = game.DaRutTrongLuot ? "BO LUOT" : "RUT BAI\n(" + game.SoLaConLai + ")";
 
-        // Bài trên tay (xóa hết rồi vẽ lại)
+        // Bài trên tay
         for (int i = vungBai.childCount - 1; i >= 0; i--)
         {
             Transform con = vungBai.GetChild(i);
@@ -166,9 +193,18 @@ public class GiaoDien : MonoBehaviour
             Color mauNen = danhDuoc ? MauRGB(la.Mau) : Toi(MauRGB(la.Mau), 0.45f);
             Color mauChu = !danhDuoc ? new Color(1, 1, 1, 0.5f) : (la.Mau == MauBai.Vang ? Color.black : Color.white);
 
+            Sprite hinh = LayHinh(la);
             Button nut = TaoNut("La", vungBai, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120, 170),
-                                mauNen, NhanLa(la), nhieuBai ? 32 : 44, mauChu);
+                                mauNen, hinh == null ? NhanLa(la) : "", nhieuBai ? 32 : 44, mauChu);
             nut.interactable = danhDuoc;
+
+            if (hinh != null)   // có hình thì dùng hình, lá không đánh được thì làm tối
+            {
+                Image anh = nut.GetComponent<Image>();
+                anh.sprite = hinh;
+                anh.preserveAspect = true;
+                anh.color = danhDuoc ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f);
+            }
 
             Outline vien = nut.gameObject.AddComponent<Outline>();
             vien.effectColor = danhDuoc ? Color.white : new Color(1, 1, 1, 0.3f);
@@ -184,6 +220,24 @@ public class GiaoDien : MonoBehaviour
             chuKetThuc.text = game.NguoiThang == nguoiThat ? "BAN THANG!" : game.NguoiThang.Ten + " THANG";
             bangKetThuc.SetActive(true);
         }
+    }
+
+    // Tên file hình: <Mau>_<GiaTri hoặc Loai>
+    Sprite LayHinh(LaBai la)
+    {
+        string ten = la.Mau + "_" + (la.Loai == LoaiBai.So ? la.GiaTri.ToString() : la.Loai.ToString());
+        return TaiHinh(ten);
+    }
+
+    Sprite TaiHinh(string ten)
+    {
+        if (!boNhoHinh.TryGetValue(ten, out Sprite hinh))
+        {
+            hinh = Resources.Load<Sprite>("Cards/" + ten);
+            boNhoHinh[ten] = hinh;   // lưu cả trường hợp null để chỉ báo thiếu hình 1 lần
+            if (hinh == null) Debug.LogWarning("Khong thay hinh: Assets/Resources/Cards/" + ten);
+        }
+        return hinh;
     }
 
     int SoSanhLa(LaBai a, LaBai b)
@@ -235,7 +289,7 @@ public class GiaoDien : MonoBehaviour
         return new Color(c.r * heSo, c.g * heSo, c.b * heSo, 1f);
     }
 
-    // ================= DỰNG GIAO DIỆN =================
+    //DỰNG GIAO DIỆN
 
     void TaoEventSystem()
     {
@@ -272,15 +326,18 @@ public class GiaoDien : MonoBehaviour
 
         // Lá trên cùng
         anhLaTrenCung = TaoAnh("LaTrenCung", goc, giua, new Vector2(-120, 100), new Vector2(170, 250), Color.gray);
-        Outline vien = anhLaTrenCung.gameObject.AddComponent<Outline>();
-        vien.effectColor = Color.white;
-        vien.effectDistance = new Vector2(4, -4);
+        vienLaTrenCung = anhLaTrenCung.gameObject.AddComponent<Outline>();
+        vienLaTrenCung.effectColor = Color.white;
+        vienLaTrenCung.effectDistance = new Vector2(6, -6);
         chuLaTrenCung = TaoChuCon(anhLaTrenCung.rectTransform, 80, TextAnchor.MiddleCenter);
 
         // Nút rút bài
         nutRut = TaoNut("NutRut", goc, giua, new Vector2(120, 100), new Vector2(170, 250),
                         new Color(0.30f, 0.30f, 0.42f), "RUT BAI", 36, Color.white);
         chuNutRut = nutRut.GetComponentInChildren<Text>();
+        Outline vienChu = chuNutRut.gameObject.AddComponent<Outline>();   // viền đen cho chữ dễ đọc trên hình
+        vienChu.effectColor = Color.black;
+        vienChu.effectDistance = new Vector2(2, -2);
         nutRut.onClick.AddListener(() => game.NguoiRut());
 
         // Vùng bài trên tay
@@ -321,7 +378,7 @@ public class GiaoDien : MonoBehaviour
         bangKetThuc.SetActive(false);
     }
 
-    // ---- Hàm tiện ích dựng UI ----
+    //Hàm tiện ích dựng UI
 
     RectTransform TaoRect(string ten, Transform cha, Vector2 anchor, Vector2 viTri, Vector2 kichThuoc)
     {
@@ -370,7 +427,7 @@ public class GiaoDien : MonoBehaviour
         return GanChu(rt.gameObject, coChu, can);
     }
 
-    // Chữ nằm trong một Image/Button (Image và Text không gắn chung 1 object được)
+    // Chữ nằm trong một Image/Button
     Text TaoChuCon(RectTransform cha, int coChu, TextAnchor can)
     {
         GameObject go = new GameObject("Chu", typeof(RectTransform));
