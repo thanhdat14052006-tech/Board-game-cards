@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 
+// Cac hanh dong can am thanh
+public enum HanhDongAmThanh { DanhBai, RutBai, HoUno, Thang, Thua }
+
 public class QuanLyTroChoi
 {
     public List<NguoiChoi> DanhSachNguoiChoi { get; } = new List<NguoiChoi>();
@@ -12,10 +15,13 @@ public class QuanLyTroChoi
 
     public NguoiChoi NguoiHienTai => DanhSachNguoiChoi[ChiSoHienTai];
     public int SoLaConLai => bo.SoLa;
+
+    // Người chơi thật luôn là người số 0
     public bool LaLuotNguoiThat => ChiSoHienTai == 0 && NguoiThang == null;
 
-    public Action<string> GhiLog;   // in log
+    public Action<string> GhiLog;   // in log (Console hoặc UI)
     public Action ThayDoi;          // báo cho UI vẽ lại
+    public Action<HanhDongAmThanh> AmThanh;   // báo cho UI phát âm thanh
 
     private BoBai bo;
     private int huong = 1;          // 1 = xuôi, -1 = ngược
@@ -73,7 +79,7 @@ public class QuanLyTroChoi
         return true;
     }
 
-    // Bấm lần 1: rút 1 lá. Nếu lá đó đánh được thì được chọn đánh hoặc bấm lần 2 để bỏ lượt
+    // Bấm lần 1: rút 1 lá. Nếu lá đó đánh được thì được chọn đánh hoặc bấm lần 2 để bỏ lượt.
     public void NguoiRut()
     {
         if (!LaLuotNguoiThat) return;
@@ -97,6 +103,7 @@ public class QuanLyTroChoi
         DaRutTrongLuot = true;
         laVuaRut = la;
         Log(NguoiHienTai.Ten + " rut 1 la: " + la);
+        PhatAmThanh(HanhDongAmThanh.RutBai);
 
         if (!la.CoTheDanhLenTren(LaTrenCung, MauHienTai))
             KetThucLuot(1);          // lá rút không đánh được, tự hết lượt
@@ -119,6 +126,7 @@ public class QuanLyTroChoi
         if (!CoTheHoUno) return;
         DanhSachNguoiChoi[0].DaHoUno = true;
         Log("Ban: UNO!");
+        PhatAmThanh(HanhDongAmThanh.HoUno);
         ThayDoi?.Invoke();
     }
 
@@ -177,6 +185,7 @@ public class QuanLyTroChoi
             {
                 nguoi.NhanBai(laRut);
                 Log(nguoi.Ten + " rut 1 la");
+                PhatAmThanh(HanhDongAmThanh.RutBai);
                 if (laRut.CoTheDanhLenTren(LaTrenCung, MauHienTai))
                     laChon = laRut;
             }
@@ -200,12 +209,14 @@ public class QuanLyTroChoi
         bo.Bo(la);
         LaTrenCung = la;
         Log(nguoi.Ten + " danh " + la + " (con " + nguoi.BaiTrenTay.Count + " la)");
+        PhatAmThanh(HanhDongAmThanh.DanhBai);
 
         if (nguoi.DaHetBai)
         {
             NguoiThang = nguoi;
             DaRutTrongLuot = false;
             laVuaRut = null;
+            PhatAmThanh(nguoi == DanhSachNguoiChoi[0] ? HanhDongAmThanh.Thang : HanhDongAmThanh.Thua);
             ThayDoi?.Invoke();
             return;
         }
@@ -215,6 +226,7 @@ public class QuanLyTroChoi
         {
             nguoi.DaHoUno = true;
             Log("  " + nguoi.Ten + ": UNO!");
+            PhatAmThanh(HanhDongAmThanh.HoUno);
         }
 
         int soBuoc = 1;
@@ -271,6 +283,7 @@ public class QuanLyTroChoi
     {
         for (int i = 0; i < soLa; i++) nguoi.NhanBai(bo.Rut());
         Log("  " + nguoi.Ten + " bi rut " + soLa + " la");
+        PhatAmThanh(HanhDongAmThanh.RutBai);
     }
 
     private LaBai ChonLa(List<LaBai> danhDuoc)
@@ -302,5 +315,10 @@ public class QuanLyTroChoi
     private void Log(string noiDung)
     {
         GhiLog?.Invoke(noiDung);
+    }
+
+    private void PhatAmThanh(HanhDongAmThanh suKien)
+    {
+        AmThanh?.Invoke(suKien);
     }
 }
