@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+// Tự dựng toàn bộ giao diện bằng code
 public class GiaoDien : MonoBehaviour
 {
     [SerializeField] private int soBot = 3;
@@ -12,7 +13,7 @@ public class GiaoDien : MonoBehaviour
     private QuanLyTroChoi game;
     private Font font;
 
-    private Text chuBot, chuLuot, chuMau, chuLog, chuKetThuc, chuLaTrenCung, chuNutRut;
+    private Text chuBot, chuLuot, chuMau, chuLog, chuKetThuc, chuLaTrenCung, chuNutRut, chuSoLaRut;
     private Image anhLaTrenCung;
     private Button nutRut;
     private RectTransform vungBai;
@@ -23,7 +24,7 @@ public class GiaoDien : MonoBehaviour
     private Coroutine chayBot;
     private readonly Queue<string> logGanDay = new Queue<string>();
 
-    // Hình lá bài
+    // Hình lá bài: nạp từ Assets/Resources/Cards/<tên>.png
     private readonly Dictionary<string, Sprite> boNhoHinh = new Dictionary<string, Sprite>();
     private Sprite hinhLung;
     private Outline vienLaTrenCung;
@@ -70,7 +71,7 @@ public class GiaoDien : MonoBehaviour
     {
         CapNhat();
 
-        // Đến lượt bot thì chờ cho bot đi
+        // Đến lượt bot thì chờ một chút rồi cho bot đi
         if (game.NguoiThang == null && !game.LaLuotNguoiThat && chayBot == null)
             chayBot = StartCoroutine(ChayLuotBot());
     }
@@ -90,7 +91,7 @@ public class GiaoDien : MonoBehaviour
         chuLog.text = string.Join("\n", logGanDay);
     }
 
-    //XỬ LÝ BẤM 
+    //XỬ LÝ BẤM
 
     void KhiClickLa(LaBai la)
     {
@@ -115,6 +116,7 @@ public class GiaoDien : MonoBehaviour
     }
 
     //VẼ LẠI GIAO DIỆN
+
     void CapNhat()
     {
         if (game == null) return;
@@ -171,9 +173,10 @@ public class GiaoDien : MonoBehaviour
         {
             anhNutRut.color = luotBan ? new Color(0.30f, 0.30f, 0.42f) : new Color(0.15f, 0.15f, 0.2f);
         }
-        chuNutRut.text = game.DaRutTrongLuot ? "BO LUOT" : "RUT BAI\n(" + game.SoLaConLai + ")";
+        chuSoLaRut.text = "Rut bai (" + game.SoLaConLai + ")";   // số lá còn lại, nằm phía trên nút
+        chuNutRut.text = game.DaRutTrongLuot ? "BO LUOT" : (hinhLung != null ? "" : "RUT BAI");
 
-        // Bài trên tay
+        // Bài trên tay (xóa hết rồi vẽ lại)
         for (int i = vungBai.childCount - 1; i >= 0; i--)
         {
             Transform con = vungBai.GetChild(i);
@@ -331,7 +334,8 @@ public class GiaoDien : MonoBehaviour
         vienLaTrenCung.effectDistance = new Vector2(6, -6);
         chuLaTrenCung = TaoChuCon(anhLaTrenCung.rectTransform, 80, TextAnchor.MiddleCenter);
 
-        // Nút rút bài
+        // Nút rút bài (số lá còn lại hiện ở chữ phía trên để không đè lên hình)
+        chuSoLaRut = TaoChu("ChuSoLaRut", goc, giua, new Vector2(120, 250), new Vector2(300, 40), 30, TextAnchor.MiddleCenter);
         nutRut = TaoNut("NutRut", goc, giua, new Vector2(120, 100), new Vector2(170, 250),
                         new Color(0.30f, 0.30f, 0.42f), "RUT BAI", 36, Color.white);
         chuNutRut = nutRut.GetComponentInChildren<Text>();
