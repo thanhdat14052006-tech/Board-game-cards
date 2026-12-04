@@ -9,20 +9,20 @@ public class NguoiChoi
     {
         Ten = ten;
     }
+public bool DaHoUno { get; set; }
 
-    public void NhanBai(LaBai la)
+public void NhanBai(LaBai la)
     {
-        if (la != null) BaiTrenTay.Add(la);
+    if (la == null) return;
+    BaiTrenTay.Add(la);
+    if (BaiTrenTay.Count > 1) DaHoUno = false;
     }
 
     public List<LaBai> LayBaiCoTheDanh(LaBai laTrenCung, MauBai mauHienTai)
     {
-        List<LaBai> ketQua = new List<LaBai>();
+       List<LaBai> ketQua = new List<LaBai>();
         foreach (var la in BaiTrenTay)
-        {
-            if (la.CoTheDanhLenTren(laTrenCung, mauHienTai))
-                ketQua.Add(la);
-        }
+            if (la.CoTheDanhLenTren(laTrenCung, mauHienTai)) ketQua.Add(la);
         return ketQua;
     }
 
@@ -30,6 +30,5 @@ public class NguoiChoi
     {
         BaiTrenTay.Remove(la);
     }
-
     public bool DaHetBai => BaiTrenTay.Count == 0;
 }

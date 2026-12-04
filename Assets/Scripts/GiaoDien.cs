@@ -4,18 +4,18 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Tự dựng toàn bộ giao diện bằng code
 public class GiaoDien : MonoBehaviour
 {
     [SerializeField] private int soBot = 3;
     [SerializeField] private float doTreBot = 1.0f;   // giây chờ giữa các lượt của bot
+    [SerializeField] private float doTreHoUno = 2.0f; // giây chờ khi bạn còn 1 lá mà chưa hô UNO (kịp bấm nút)
 
     private QuanLyTroChoi game;
     private Font font;
 
     private Text chuBot, chuLuot, chuMau, chuLog, chuKetThuc, chuLaTrenCung, chuNutRut, chuSoLaRut;
     private Image anhLaTrenCung;
-    private Button nutRut;
+    private Button nutRut, nutUno;
     private RectTransform vungBai;
     private GridLayoutGroup luoiBai;
     private GameObject bangChonMau, bangKetThuc;
@@ -45,7 +45,7 @@ public class GiaoDien : MonoBehaviour
         BatDauVan();
     }
 
-    //VÁN CHƠI
+    // VÁN CHƠI 
 
     void BatDauVan()
     {
@@ -78,7 +78,10 @@ public class GiaoDien : MonoBehaviour
 
     IEnumerator ChayLuotBot()
     {
-        yield return new WaitForSeconds(doTreBot);
+        // còn 1 lá mà chưa hô UNO thì cho thêm thời gian để kịp bấm nút
+        NguoiChoi nguoiThat = game.DanhSachNguoiChoi[0];
+        bool canThemGio = nguoiThat.BaiTrenTay.Count == 1 && !nguoiThat.DaHoUno;
+        yield return new WaitForSeconds(canThemGio ? doTreHoUno : doTreBot);
         chayBot = null;
         game.LuotBot();   // xong lượt sẽ gọi lại KhiTroChoiThayDoi
     }
@@ -91,7 +94,7 @@ public class GiaoDien : MonoBehaviour
         chuLog.text = string.Join("\n", logGanDay);
     }
 
-    //XỬ LÝ BẤM
+    // XỬ LÝ BẤM 
 
     void KhiClickLa(LaBai la)
     {
@@ -115,7 +118,7 @@ public class GiaoDien : MonoBehaviour
         if (la != null) game.NguoiDanh(la, mau);
     }
 
-    //VẼ LẠI GIAO DIỆN
+    // VẼ LẠI GIAO DIỆN 
 
     void CapNhat()
     {
@@ -176,6 +179,14 @@ public class GiaoDien : MonoBehaviour
         chuSoLaRut.text = "Rut bai (" + game.SoLaConLai + ")";   // số lá còn lại, nằm phía trên nút
         chuNutRut.text = game.DaRutTrongLuot ? "BO LUOT" : (hinhLung != null ? "" : "RUT BAI");
 
+        // Nút UNO: cam khi hô được, đỏ khi chỉ còn 1 lá mà chưa hô, xám khi chưa cần
+        bool coTheHo = game.CoTheHoUno;
+        Image anhUno = nutUno.GetComponent<Image>();
+        nutUno.interactable = coTheHo;
+        if (!coTheHo) anhUno.color = new Color(0.25f, 0.25f, 0.25f);
+        else if (nguoiThat.BaiTrenTay.Count == 1) anhUno.color = new Color(0.90f, 0.10f, 0.10f);
+        else anhUno.color = new Color(0.95f, 0.50f, 0.10f);
+
         // Bài trên tay (xóa hết rồi vẽ lại)
         for (int i = vungBai.childCount - 1; i >= 0; i--)
         {
@@ -225,7 +236,7 @@ public class GiaoDien : MonoBehaviour
         }
     }
 
-    // Tên file hình: <Mau>_<GiaTri hoặc Loai>
+    // Tên file hình: <Mau>_<GiaTri hoặc Loai>.png
     Sprite LayHinh(LaBai la)
     {
         string ten = la.Mau + "_" + (la.Loai == LoaiBai.So ? la.GiaTri.ToString() : la.Loai.ToString());
@@ -292,7 +303,7 @@ public class GiaoDien : MonoBehaviour
         return new Color(c.r * heSo, c.g * heSo, c.b * heSo, 1f);
     }
 
-    //DỰNG GIAO DIỆN
+    // DỰNG GIAO DIỆN 
 
     void TaoEventSystem()
     {
@@ -334,7 +345,7 @@ public class GiaoDien : MonoBehaviour
         vienLaTrenCung.effectDistance = new Vector2(6, -6);
         chuLaTrenCung = TaoChuCon(anhLaTrenCung.rectTransform, 80, TextAnchor.MiddleCenter);
 
-        // Nút rút bài (số lá còn lại hiện ở chữ phía trên để không đè lên hình)
+        // Nút rút bài
         chuSoLaRut = TaoChu("ChuSoLaRut", goc, giua, new Vector2(120, 250), new Vector2(300, 40), 30, TextAnchor.MiddleCenter);
         nutRut = TaoNut("NutRut", goc, giua, new Vector2(120, 100), new Vector2(170, 250),
                         new Color(0.30f, 0.30f, 0.42f), "RUT BAI", 36, Color.white);
@@ -343,6 +354,14 @@ public class GiaoDien : MonoBehaviour
         vienChu.effectColor = Color.black;
         vienChu.effectDistance = new Vector2(2, -2);
         nutRut.onClick.AddListener(() => game.NguoiRut());
+
+        // Nút hô UNO
+        nutUno = TaoNut("NutUno", goc, giua, new Vector2(-420, 100), new Vector2(220, 110),
+                        new Color(0.25f, 0.25f, 0.25f), "UNO!", 56, Color.white);
+        Outline vienUno = nutUno.GetComponentInChildren<Text>().gameObject.AddComponent<Outline>();
+        vienUno.effectColor = Color.black;
+        vienUno.effectDistance = new Vector2(2, -2);
+        nutUno.onClick.AddListener(() => game.NguoiHoUno());
 
         // Vùng bài trên tay
         Image anhVung = TaoAnh("BaiTrenTay", goc, duoi, new Vector2(0, 225), new Vector2(1840, 420), new Color(0, 0, 0, 0.25f));
@@ -382,7 +401,7 @@ public class GiaoDien : MonoBehaviour
         bangKetThuc.SetActive(false);
     }
 
-    //Hàm tiện ích dựng UI
+    // Hàm tiện ích dựng UI 
 
     RectTransform TaoRect(string ten, Transform cha, Vector2 anchor, Vector2 viTri, Vector2 kichThuoc)
     {

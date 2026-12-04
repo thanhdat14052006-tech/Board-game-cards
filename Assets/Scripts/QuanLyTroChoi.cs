@@ -12,16 +12,15 @@ public class QuanLyTroChoi
 
     public NguoiChoi NguoiHienTai => DanhSachNguoiChoi[ChiSoHienTai];
     public int SoLaConLai => bo.SoLa;
-
-    // Người chơi thật luôn là người số 0
     public bool LaLuotNguoiThat => ChiSoHienTai == 0 && NguoiThang == null;
 
-    public Action<string> GhiLog;   // in log (Console hoặc UI)
+    public Action<string> GhiLog;   // in log
     public Action ThayDoi;          // báo cho UI vẽ lại
 
     private BoBai bo;
     private int huong = 1;          // 1 = xuôi, -1 = ngược
     private LaBai laVuaRut;
+    private bool cheDoTuDong;       // true khi chạy thử toàn bot (ChayTuDong)
 
     public QuanLyTroChoi(List<string> tenNguoiChoi)
     {
@@ -57,7 +56,7 @@ public class QuanLyTroChoi
         ThayDoi?.Invoke();
     }
 
-    // ===== Dành cho người chơi thật =====
+    // Dành cho người chơi thật 
 
     public bool CoTheDanh(LaBai la)
     {
@@ -74,7 +73,7 @@ public class QuanLyTroChoi
         return true;
     }
 
-    // Bấm lần 1: rút 1 lá. Nếu lá đó đánh được thì được chọn đánh hoặc bấm lần 2 để bỏ lượt.
+    // Bấm lần 1: rút 1 lá. Nếu lá đó đánh được thì được chọn đánh hoặc bấm lần 2 để bỏ lượt
     public void NguoiRut()
     {
         if (!LaLuotNguoiThat) return;
@@ -105,16 +104,49 @@ public class QuanLyTroChoi
             ThayDoi?.Invoke();
     }
 
-    // ===== Dành cho bot =====
+    // Nút UNO: bấm được khi người chơi còn 1 lá (hô kịp trước khi bot đi)
+    public bool CoTheHoUno
+    {
+        get
+        {
+            NguoiChoi nguoi = DanhSachNguoiChoi[0];
+            return NguoiThang == null && nguoi.BaiTrenTay.Count == 1 && !nguoi.DaHoUno;
+        }
+    }
+
+    public void NguoiHoUno()
+    {
+        if (!CoTheHoUno) return;
+        DanhSachNguoiChoi[0].DaHoUno = true;
+        Log("Ban: UNO!");
+        ThayDoi?.Invoke();
+    }
+
+    // Dành cho bot 
 
     public void LuotBot()
     {
         if (NguoiThang != null || LaLuotNguoiThat) return;
+        KiemTraQuenHoUno();   // bot bắt lỗi trước khi đi
         XuLyLuotBot();
+    }
+
+    // Ai còn đúng 1 lá mà chưa hô UNO thì bị phạt rút 2 lá
+    private void KiemTraQuenHoUno()
+    {
+        foreach (NguoiChoi nguoi in DanhSachNguoiChoi)
+        {
+            if (nguoi != NguoiHienTai && nguoi.BaiTrenTay.Count == 1 && !nguoi.DaHoUno)
+            {
+                Log(NguoiHienTai.Ten + " bat " + nguoi.Ten + " quen ho UNO!");
+                RutBai(nguoi, 2);
+            }
+        }
     }
 
     public void ChayTuDong(int toiDaLuot = 500)
     {
+        cheDoTuDong = true;
         int luot = 0;
         while (NguoiThang == null && luot < toiDaLuot)
         {
@@ -160,7 +192,7 @@ public class QuanLyTroChoi
         DanhLa(nguoi, laChon, null);
     }
 
-    // ===== Xử lý chung =====
+    // Xử lý chung 
 
     private void DanhLa(NguoiChoi nguoi, LaBai la, MauBai? mauChon)
     {
@@ -176,6 +208,13 @@ public class QuanLyTroChoi
             laVuaRut = null;
             ThayDoi?.Invoke();
             return;
+        }
+
+        // Bot luôn tự hô UNO khi còn 1 lá
+        if (nguoi.BaiTrenTay.Count == 1 && (ChiSoHienTai != 0 || cheDoTuDong))
+        {
+            nguoi.DaHoUno = true;
+            Log("  " + nguoi.Ten + ": UNO!");
         }
 
         int soBuoc = 1;
