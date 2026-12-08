@@ -426,7 +426,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18f5c227c4f131749a3975e61c1a6d4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GiaoDien
-  soBot: 3
   doTreBot: 1
 --- !u!4 &2032218074
 Transform:
