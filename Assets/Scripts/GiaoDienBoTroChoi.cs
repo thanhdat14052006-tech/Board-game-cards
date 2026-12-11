@@ -37,10 +37,11 @@ public sealed partial class GiaoDienBoTroChoi : MonoBehaviour
     private VanTienLen tienLen;
     private Coroutine luotBot;
 
-    public void KhoiTao(float doTreBot, float doTreHoUno, float amLuong)
+    public void KhoiTao(float doTreBot, float doTreHoUno, float amLuong, AudioClip nhacNen = null, float amLuongNhacNen = 0.4f)
     {
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         KhoiTaoAmThanhUno(doTreBot, doTreHoUno, amLuong);
+        KhoiTaoNhacNen(nhacNen, amLuongNhacNen);
         gocTron = TaoGocTron(13);
         gocBan = TaoGocTron(44);
         TaiGiaoDienSanh();
