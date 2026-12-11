@@ -39,7 +39,7 @@ public sealed partial class GiaoDienBoTroChoi
         VeBang(manHinh, "Vạch ánh kim trái", -430, 328, 222, 2, Dong);
         VeBang(manHinh, "Vạch ánh kim phải", 430, 328, 222, 2, Dong);
         GhiKimLoai(manHinh, "BỘ TRÒ CHƠI BÀI", 0, 330, 710, 97, 68, VangSang);
-        Ghi(manHinh, "Chơi offline với 1–3 bot", 0, 254, 600, 50, 25, ChuPhu, true);
+        Ghi(manHinh, "Chơi offline với 1–3 bot", 0, 254, 600, 50, 25, Do, true);
 
         VePoster(-400, "UNO", "Ghép màu và số", Do, anhUno, () => VeThietLapBan("UNO", Do, BatDauUno));
         VePoster(0, "Poker", "Texas Hold’em Limit", Vang, anhPoker, () => VeThietLapBan("Poker", Vang, BatDauPoker));

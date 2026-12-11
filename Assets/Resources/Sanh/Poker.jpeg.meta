@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: d0d7863386f094732b08c7b564bc9ad9
+guid: 147fcdfef7e132448b80abaf85660e56
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1899213588432801541
-    second: TienLen_0
+      213: 9005408483194421157
+    second: Poker_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: TienLen_0
+      name: Poker_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 810
-        height: 1080
+        width: 1024
+        height: 1312
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bf03ed4cd43a4a5e0800000000000000
-      internalID: -1899213588432801541
+      spriteID: 5afb7128d43a9fc70800000000000000
+      internalID: 9005408483194421157
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      TienLen_0: -1899213588432801541
+      Poker_0: 9005408483194421157
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
