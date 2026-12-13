@@ -349,8 +349,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1893703177}
-  - component: {fileID: 1893703176}
-  - component: {fileID: 1893703178}
   m_Layer: 0
   m_Name: kiemTra
   m_TagString: Untagged
@@ -358,18 +356,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1893703176
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1893703175}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d4819652e0d5a444e8ba2afa057fa500, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KiemTraBoBai
 --- !u!4 &1893703177
 Transform:
   m_ObjectHideFlags: 0
@@ -385,18 +371,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1893703178
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1893703175}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: de2470b1b4c331343a74ad6cf79e5a2b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KiemTraTroChoi
 --- !u!1 &2032218072
 GameObject:
   m_ObjectHideFlags: 0
@@ -406,7 +380,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2032218074}
-  - component: {fileID: 2032218073}
+  - component: {fileID: 2032218075}
   m_Layer: 0
   m_Name: GiaoDien
   m_TagString: Untagged
@@ -414,19 +388,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2032218073
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2032218072}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 18f5c227c4f131749a3975e61c1a6d4c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GiaoDien
-  doTreBot: 1
 --- !u!4 &2032218074
 Transform:
   m_ObjectHideFlags: 0
@@ -442,6 +403,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2032218075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2032218072}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 808dbe76b38dd2f4ab6830eff96bb192, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GiaoDien
+  doTreBot: 1
+  doTreHoUno: 2
+  amLuong: 1
+  nhacNen: {fileID: 0}
+  amLuongNhacNen: 0.4
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
